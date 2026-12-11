@@ -25,8 +25,12 @@ stdenv.mkDerivation rec {
     hash = "sha256-Cyl54fWuHsAOkYrCPUFSIjqYeeKUIsvFSDqyBqpEm7E=";
   };
 
-  # remove once all Ubuntu 20.04 (glibc 2.31) hosts are decommissioned
-  patches = [ ./patches/supautils-strtol-glibc-compat.patch ];
+  patches = [
+    # Remove once all Ubuntu 20.04 (glibc 2.31) hosts are decommissioned.
+    ./patches/supautils-strtol-glibc-compat.patch
+    # The shared TatNet cluster grants access to one owner role per project.
+    ./supautils/grant-capacity.patch
+  ];
 
   installPhase = ''
     mkdir -p $out/lib/postgresql

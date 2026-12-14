@@ -119,12 +119,20 @@ let
   ) allVersions;
   versions = lib.naturalSort (lib.attrNames supportedVersions);
   latestVersion = lib.last versions;
+  # Retain the source version used by existing TatNet PG15 databases when
+  # building the PG17 image. The SQL generator below uses the adjacent
+  # versions to produce the extension's update script.
+  migrationSources =
+    if lib.versions.major postgresql.version == "17" then
+      { "1.5.11" = supportedVersions."1.5.11"; }
+    else
+      { };
   versionsToUse =
     if latestOnly then
-      { "${latestVersion}" = supportedVersions.${latestVersion}; }
+      migrationSources // { "${latestVersion}" = supportedVersions.${latestVersion}; }
     else
       supportedVersions;
-  versionsBuilt = if latestOnly then [ latestVersion ] else versions;
+  versionsBuilt = lib.naturalSort (lib.attrNames versionsToUse);
   numberOfVersionsBuilt = builtins.length versionsBuilt;
   packages = builtins.attrValues (
     lib.mapAttrs (name: value: build name value.hash value.rust value.pgrx) versionsToUse

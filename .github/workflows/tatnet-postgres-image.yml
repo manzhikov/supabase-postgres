@@ -76,6 +76,19 @@ jobs:
           END $$;
           SQL
           python3 scripts/test-supautils-grant-capacity.py -- "${psql_args[@]}"
+          "${psql_args[@]}" -X -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE DATABASE graphql_upgrade_probe TEMPLATE template0;
+          \connect graphql_upgrade_probe
+          CREATE EXTENSION pg_graphql VERSION '1.5.11';
+          ALTER EXTENSION pg_graphql UPDATE TO '1.6.3';
+          DO $$
+          BEGIN
+            IF (SELECT extversion FROM pg_extension WHERE extname = 'pg_graphql') <> '1.6.3'
+              OR graphql.resolve('{ __typename }')->'data'->>'__typename' IS DISTINCT FROM 'Query' THEN
+              RAISE EXCEPTION 'pg_graphql upgrade or query failed';
+            END IF;
+          END $$;
+          SQL
 
       - uses: docker/login-action@v3
         if: inputs.publish
